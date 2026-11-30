@@ -1,0 +1,8 @@
+{
+  "name": "Bitter Chat",
+  "description": "End-to-end encrypted private messaging via zero-knowledge relay nodes and public/private key ID exchange.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

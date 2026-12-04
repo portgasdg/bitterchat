@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "id.parkirnusantara.bus3d",
+      "sha256_cert_fingerprints": [
+        "D5:82:3D:E4:5B:DC:33:56:34:B3:F4:48:29:7E:BC:67:B1:15:D8:E3:02:26:B4:DA:AB:DB:8C:3A:84:C9:FE:D4"
+      ]
+    }
+  }
+]

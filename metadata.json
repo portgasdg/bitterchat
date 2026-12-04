@@ -1,6 +1,6 @@
 {
-  "name": "Bitter Chat",
-  "description": "End-to-end encrypted private messaging via zero-knowledge relay nodes and public/private key ID exchange.",
+  "name": "Parkir Nusantara 3D",
+  "description": "Game puzzle parkir 3D Low-Poly / Voxel bertema kendaraan khas Indonesia (Bus AKAP, TransJakarta, Angkot, Bajaj) di 30 kota Nusantara dengan mediasi iklan terfilter, sistem koin dinamis, leaderboard bulanan, proteksi anti Dual Apps, dan portal penukaran DANA/OVO.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

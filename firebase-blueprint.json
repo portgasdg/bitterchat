@@ -1,0 +1,94 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private and progression state for a Parkir Nusantara 3D player.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "coins": { "type": "integer" },
+        "highestLevel": { "type": "integer" },
+        "totalCleared": { "type": "integer" },
+        "referralCode": { "type": "string", "minLength": 4, "maxLength": 24, "pattern": "^[A-Z0-9\\-]+$" },
+        "referredBy": { "type": "string", "maxLength": 24 },
+        "deviceHash": { "type": "string", "minLength": 16, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "coins",
+        "highestLevel",
+        "totalCleared",
+        "referralCode",
+        "deviceHash",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DeviceLock": {
+      "title": "DeviceLock",
+      "description": "Hardware fingerprint binding enforcing 1 device max 1 account (anti Dual Apps).",
+      "type": "object",
+      "properties": {
+        "deviceHash": { "type": "string", "minLength": 16, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "boundUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["active", "blocked"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["deviceHash", "boundUid", "status", "createdAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public seasonal leaderboard record resetting on the 10th of each month.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cycleId": { "type": "string", "minLength": 7, "maxLength": 12, "pattern": "^[0-9_]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "highestLevel": { "type": "integer" },
+        "totalCleared": { "type": "integer" },
+        "bestTimeMs": { "type": "integer" },
+        "coordinatorCode": { "type": "string", "maxLength": 24 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "cycleId", "displayName", "highestLevel", "totalCleared", "bestTimeMs", "updatedAt"]
+    },
+    "RedemptionRequest": {
+      "title": "RedemptionRequest",
+      "description": "Point exchange submission to DANA or OVO from the standalone WebView portal.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ewallet": { "type": "string", "enum": ["DANA", "OVO"] },
+        "phoneNumber": { "type": "string", "minLength": 10, "maxLength": 15, "pattern": "^08[0-9]{8,13}$" },
+        "tierId": { "type": "string", "enum": ["30k", "50k", "100k"] },
+        "amountIdr": { "type": "integer" },
+        "coinsSpent": { "type": "integer" },
+        "status": { "type": "string", "enum": ["pending", "processing", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "ewallet", "phoneNumber", "tierId", "amountIdr", "coinsSpent", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated player profile, coin balance, and level progression."
+    },
+    "/device_locks/{deviceHash}": {
+      "schema": { "$ref": "#/entities/DeviceLock" },
+      "description": "One-time hardware fingerprint lock enforcing 1 device max 1 account."
+    },
+    "/leaderboard_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Monthly leaderboard entries keyed by cycleId_uid, resetting on the 10th."
+    },
+    "/redemptions/{redemptionId}": {
+      "schema": { "$ref": "#/entities/RedemptionRequest" },
+      "description": "Player coin-to-DANA/OVO payout requests."
+    }
+  }
+}

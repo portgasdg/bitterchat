@@ -1,0 +1,12 @@
+{
+	"appId": "id.parkirnusantara.bus3d",
+	"appName": "PUZZLE BUS",
+	"webDir": "dist",
+	"android": {
+		"allowMixedContent": false,
+		"backgroundColor": "#ffffff"
+	},
+	"server": {
+		"androidScheme": "https"
+	}
+}

@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">PUZZLE BUS</string>
+    <string name="title_activity_main">PUZZLE BUS</string>
+    <string name="package_name">id.parkirnusantara.bus3d</string>
+    <string name="custom_url_scheme">id.parkirnusantara.bus3d</string>
+    <!-- Ganti dengan AdMob App ID asli Anda sebelum rilis produksi -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+    <string name="asset_statements" translatable="false">
+        [{
+            \"relation\": [\"delegate_permission/common.handle_all_urls\"],
+            \"target\": {
+                \"namespace\": \"web\",
+                \"site\": \"https://ais-pre-yxjxkfy2rzncsjlbizatlo-211166907815.asia-east1.run.app\"
+            }
+        }]
+    </string>
+</resources>

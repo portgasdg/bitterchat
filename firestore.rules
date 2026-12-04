@@ -1,0 +1,192 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'galantace@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'coins', 'highestLevel', 'totalCleared',
+          'referralCode', 'deviceHash', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'displayName', 'coins', 'highestLevel', 'totalCleared',
+          'referralCode', 'referredBy', 'deviceHash', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uid is string && isValidId(data.uid) && data.uid == request.auth.uid &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 64 &&
+        data.coins is int && data.coins >= 0 && data.coins <= 1000000 &&
+        data.highestLevel is int && data.highestLevel >= 1 && data.highestLevel <= 30 &&
+        data.totalCleared is int && data.totalCleared >= 0 && data.totalCleared <= 1000000 &&
+        data.referralCode is string && data.referralCode.size() >= 4 && data.referralCode.size() <= 24 && data.referralCode.matches('^[A-Z0-9\\-]+$') &&
+        (!('referredBy' in data) || (data.referredBy is string && data.referredBy.size() >= 4 && data.referredBy.size() <= 24 && data.referredBy.matches('^[A-Z0-9\\-]+$'))) &&
+        data.deviceHash is string && data.deviceHash.size() >= 16 && data.deviceHash.size() <= 128 && isValidId(data.deviceHash) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDeviceLock(data) {
+      return data.keys().hasAll(['deviceHash', 'boundUid', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['deviceHash', 'boundUid', 'status', 'createdAt']) &&
+        data.deviceHash is string && isValidId(data.deviceHash) && data.deviceHash.size() >= 16 &&
+        data.boundUid is string && isValidId(data.boundUid) && data.boundUid == request.auth.uid &&
+        data.status == 'active' &&
+        data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll(['uid', 'cycleId', 'displayName', 'highestLevel', 'totalCleared', 'bestTimeMs', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'cycleId', 'displayName', 'highestLevel', 'totalCleared', 'bestTimeMs', 'coordinatorCode', 'updatedAt']) &&
+        data.uid is string && isValidId(data.uid) && data.uid == request.auth.uid &&
+        data.cycleId is string && data.cycleId.size() >= 7 && data.cycleId.size() <= 12 && data.cycleId.matches('^[0-9]{4}_[0-9]{2}$') &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 64 &&
+        data.highestLevel is int && data.highestLevel >= 1 && data.highestLevel <= 30 &&
+        data.totalCleared is int && data.totalCleared >= 0 && data.totalCleared <= 1000000 &&
+        data.bestTimeMs is int && data.bestTimeMs >= 15000 && data.bestTimeMs <= 86400000 &&
+        (!('coordinatorCode' in data) || (data.coordinatorCode is string && data.coordinatorCode.size() <= 24 && data.coordinatorCode.matches('^[A-Z0-9\\-]*$'))) &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidRedemption(data) {
+      return data.keys().hasAll(['uid', 'ewallet', 'phoneNumber', 'tierId', 'amountIdr', 'coinsSpent', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'ewallet', 'phoneNumber', 'tierId', 'amountIdr', 'coinsSpent', 'status', 'createdAt']) &&
+        data.uid is string && isValidId(data.uid) && data.uid == request.auth.uid &&
+        data.ewallet in ['DANA', 'OVO'] &&
+        data.phoneNumber is string && data.phoneNumber.size() >= 10 && data.phoneNumber.size() <= 15 && data.phoneNumber.matches('^08[0-9]{8,13}$') &&
+        (
+          (data.tierId == '30k' && data.amountIdr == 30000 && data.coinsSpent == 3000) ||
+          (data.tierId == '50k' && data.amountIdr == 50000 && data.coinsSpent == 5000) ||
+          (data.tierId == '100k' && data.amountIdr == 100000 && data.coinsSpent == 10000)
+        ) &&
+        data.status in ['pending', 'processing', 'completed'] &&
+        data.createdAt is timestamp;
+    }
+
+    // Boot connectivity check doc
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Owner-isolated Player Profiles
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() && isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming()) &&
+        incoming().coins == 0 &&
+        incoming().highestLevel == 1 &&
+        incoming().totalCleared == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(userId) && (
+        isAdmin() ||
+        (
+          request.auth.uid == userId &&
+          isValidUserProfile(incoming()) &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().deviceHash == existing().deviceHash &&
+          incoming().referralCode == existing().referralCode &&
+          incoming().updatedAt == request.time &&
+          (
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['coins', 'updatedAt']) &&
+              incoming().coins >= existing().coins &&
+              incoming().coins <= existing().coins + 15
+            ) ||
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['highestLevel', 'totalCleared', 'updatedAt']) &&
+              incoming().highestLevel >= existing().highestLevel &&
+              incoming().highestLevel <= existing().highestLevel + 1 &&
+              incoming().totalCleared >= existing().totalCleared &&
+              incoming().totalCleared <= existing().totalCleared + 50
+            ) ||
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['referredBy', 'updatedAt']) &&
+              !('referredBy' in existing()) &&
+              incoming().referredBy != existing().referralCode
+            ) ||
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['coins', 'updatedAt']) &&
+              incoming().coins < existing().coins &&
+              (existing().coins - incoming().coins) in [3000, 5000, 10000]
+            ) ||
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+            )
+          )
+        )
+      );
+    }
+
+    // Hardware Fingerprint Lock: 1 Device Max 1 Account (Anti Dual Apps)
+    match /device_locks/{deviceHash} {
+      allow get: if isVerifiedUser() && isValidId(deviceHash) && (resource == null || resource.data.boundUid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() && isValidId(deviceHash) &&
+        incoming().deviceHash == deviceHash &&
+        isValidDeviceLock(incoming());
+    }
+
+    // Seasonal Leaderboard (Resets every 10th of the month)
+    match /leaderboard_entries/{entryId} {
+      allow get: if isVerifiedUser() && isValidId(entryId);
+      allow list: if isVerifiedUser() && resource.data.cycleId is string;
+      allow create: if isVerifiedUser() && isValidId(entryId) &&
+        entryId == incoming().cycleId + '_' + request.auth.uid &&
+        isValidLeaderboardEntry(incoming());
+      allow update: if isVerifiedUser() && isValidId(entryId) && (
+        isAdmin() ||
+        (
+          existing().uid == request.auth.uid &&
+          incoming().uid == existing().uid &&
+          incoming().cycleId == existing().cycleId &&
+          entryId == existing().cycleId + '_' + request.auth.uid &&
+          isValidLeaderboardEntry(incoming()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'highestLevel', 'totalCleared', 'bestTimeMs', 'coordinatorCode', 'updatedAt'])
+        )
+      );
+    }
+
+    // Coin-to-DANA/OVO Redemption Requests
+    match /redemptions/{redemptionId} {
+      allow get: if isVerifiedUser() && isValidId(redemptionId) && (resource.data.uid == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() && isValidId(redemptionId) &&
+        isValidRedemption(incoming()) &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(redemptionId);
+    }
+  }
+}
